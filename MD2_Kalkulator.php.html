@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>MD2 Калькулятор</title>
+<style>
+:root {
+  --bg1: #0f172a; --bg2: #1e293b; --bg3: #334155;
+  --blue: #3b82f6; --orange: #f97316; --pink: #ec4899;
+  --green: #10b981; --yellow: #fbbf24;
+}
+[data-theme="light"] {
+  --bg1: #f8fafc; --bg2: #e2e8f0; --bg3: #cbd5e1;
+  --blue: #2563eb; --orange: #ea580c; --pink: #db2777;
+  --green: #059669; --yellow: #d97706;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: linear-gradient(-45deg, var(--bg1), var(--bg2), var(--bg3), var(--bg1));
+  background-size: 400% 400%; animation: gradient 60s ease infinite;
+  min-height: 100vh; overflow-x: hidden; position: relative;
+  font-family: Arial, sans-serif;
+}
+@keyframes gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+#particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.particle { position: absolute; border-radius: 50%; filter: blur(1px); }
+.bubble { box-shadow: inset 0 0 10px rgba(255,255,255,0.3), 0 0 20px currentColor; }
+@keyframes floatUp {
+  0% { transform: translateY(100vh) translateX(var(--startX)) scale(0.8); opacity: 0; }
+  10% { opacity: 0.8; transform: scale(1); }
+  100% { transform: translateY(-100vh) translateX(var(--endX)) scale(1); opacity: 0; }
+}
+@keyframes popBubble {
+  0% { transform: translate(var(--popX), var(--popY)) scale(1); opacity: 0.8; }
+  50% { transform: translate(var(--popX), var(--popY)) scale(1.8); opacity: 0.4; }
+  100% { transform: translate(var(--popX), var(--popY)) scale(2.5); opacity: 0; }
+}
+.theme-btn {
+  position: fixed; top: 20px; right: 20px; width: 50px; height: 50px;
+  background: rgba(255,255,255,0.1); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 100; font-size: 1.5em;
+  transition: 0.4s; border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(4px);
+}
+.theme-btn:hover { transform: rotate(180deg) scale(1.1); }
+@media(max-width: 768px) { .theme-btn { top: 15px; right: 15px; width: 45px; height: 45px; font-size: 1.3em; } }
+
+:root {
+  --bg: #fff; --panel: #f3f3f3; --text: #000; --btn: #e0e0e0;
+  --highlight: #fffa91; --pin: #ffd700; --new: #a0fffa;
+  --sci: #dbeafe; --mem: #ede9fe; --adv: #e9d5ff;
+}
+html.dark {
+  --bg: #111; --panel: #1e1e1e; --text: #fff; --btn: #2c2c2c;
+  --highlight: #664400; --pin: #ffbf00; --new: #00bfa5;
+  --sci: #1e3a5f; --mem: #3b2a55; --adv: #4c1d95;
+}
+html[data-theme="dark"] {
+  --bg: #111; --panel: #1e1e1e; --text: #fff; --btn: #2c2c2c;
+  --highlight: #664400; --pin: #ffbf00; --new: #00bfa5;
+  --sci: #1e3a5f; --mem: #3b2a55; --adv: #4c1d95;
+}
+html[data-theme="light"] {
+  --bg: #fff; --panel: #f3f3f3; --text: #000; --btn: #e0e0e0;
+  --highlight: #fffa91; --pin: #ffd700; --new: #a0fffa;
+  --sci: #dbeafe; --mem: #ede9fe; --adv: #e9d5ff;
+}
+body { background: var(--bg); transition: background 0.3s, color 0.2s; }
+.calc {
+  margin-top: 70px; padding: 15px; max-width: 400px; margin-inline: auto;
+  background: var(--panel); border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3); position: relative; z-index: 10;
+  backdrop-filter: blur(2px); transition: background 0.3s;
+}
+.display {
+  width: 100%; height: 70px; font-size: 26px; text-align: right;
+  background: #000; color: #0f0; border: none; border-radius: 10px;
+  margin-bottom: 4px; padding: 5px 12px; font-family: monospace; letter-spacing: 1px;
+  caret-color: #0f0; outline: none;
+}
+.display:focus { box-shadow: 0 0 0 2px #0f0 inset; }
+.display::placeholder { color: #0a0; opacity: 0.35; }
+.buttons { display: grid; gap: 7px; }
+button {
+  height: 48px; border: none; border-radius: 12px; background: var(--btn);
+  font-size: 16px; cursor: pointer; transition: 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3); color: var(--text); user-select: none;
+}
+button:active { transform: scale(0.95); }
+.equal { background: #00c853; color: #fff; }
+.clear { background: #ff3b30; color: #fff; }
+.title {
+  text-align: center; color: var(--text);
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+  font-size: 28px; margin: 10px 0; animation: fadeIn 0.3s;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.display-top {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 6px 4px; font-family: monospace; font-size: 11px;
+  letter-spacing: 1px; color: var(--text); opacity: 0.85;
+}
+.mem-indicator { color: var(--new); font-weight: bold; opacity: 0; transition: opacity 0.25s; }
+.mem-indicator.on { opacity: 1; }
+.angle-indicator { font-weight: bold; opacity: 0.8; }
+.preview {
+  min-height: 22px; text-align: right; font-family: monospace; font-size: 15px;
+  color: var(--green); padding: 2px 8px 4px; word-break: break-all;
+  overflow: hidden; transition: color 0.3s;
+}
+.btn-sci { background: var(--sci); font-size: 14px; }
+.btn-mem { background: var(--mem); font-size: 13px; font-weight: bold; }
+.btn-adv { background: var(--adv); font-size: 13px; font-weight: bold; }
+.btn-deg { background: var(--new); color: #000; font-weight: bold; font-size: 13px; }
+.btn-eq  { background: #00c853; color: #fff; font-weight: bold; font-size: 13px; }
+.toggle-row { display: flex; gap: 8px; margin: 8px 0; }
+.toggle-btn {
+  flex: 1; height: 40px; background: var(--btn); font-size: 14px;
+  border-radius: 8px; font-weight: bold;
+}
+.collapsible-panel { margin-bottom: 8px; animation: fadeIn 0.2s; }
+.main-grid { grid-template-columns: repeat(4, 1fr); }
+.memory-grid, .sci-grid, .power-grid, .adv-grid, .eq-grid { grid-template-columns: repeat(5, 1fr); }
+.memory-grid button, .sci-grid button, .power-grid button, .adv-grid button, .eq-grid button {
+  height: 36px; font-size: 12px; padding: 0 2px; border-radius: 8px;
+}
+.historyBtnLeft {
+  position: fixed; top: 20px; left: 20px; width: 50px; height: 50px;
+  border: none; border-radius: 50%; background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(6px); font-size: 24px; cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3); z-index: 100; color: white; transition: 0.2s;
+}
+.historyBtnLeft:hover { transform: scale(1.05); background: rgba(0,0,0,0.7); }
+@media(max-width: 768px) {
+  .historyBtnLeft { top: 15px; left: 15px; width: 45px; height: 45px; font-size: 20px; }
+  .calc { margin-top: 80px; }
+}
+@media(max-width: 420px) {
+  button { height: 44px; font-size: 14px; border-radius: 10px; }
+  .btn-sci, .btn-mem, .btn-adv, .btn-deg, .btn-eq { font-size: 12px; }
+  .display { height: 62px; font-size: 23px; }
+  .buttons { gap: 6px; }
+  .memory-grid button, .sci-grid button, .power-grid button, .adv-grid button, .eq-grid button {
+    height: 32px; font-size: 11px;
+  }
+}
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 200; }
+.overlay.show { display: block; }
+.history {
+  position: fixed; right: -100%; top: 0; width: 85%; max-width: 340px;
+  height: 100%; background: var(--panel); transition: 0.3s;
+  padding: 20px 12px; overflow: auto; z-index: 210;
+  box-shadow: -5px 0 20px rgba(0,0,0,0.3); color: var(--text);
+}
+.history.open { right: 0; }
+.history h3 { margin-bottom: 12px; text-align: center; }
+.history button { margin: 5px 5px 10px 0; padding: 6px 12px; height: auto; background: var(--btn); }
+.history-item {
+  background: var(--btn); margin: 8px 0; padding: 8px 10px;
+  border-radius: 10px; display: flex; justify-content: space-between;
+  align-items: center; transition: 0.2s; animation: fadeIn 0.3s;
+}
+.history-item.pinned { background: var(--pin); }
+.history-item.new-entry { background: var(--new); }
+.history-item span { cursor: pointer; flex: 1; word-break: break-word; }
+.history-item div button { margin-left: 6px; background: rgba(0,0,0,0.2); border-radius: 20px; padding: 4px 8px; font-size: 14px; }
+.export-btn { /* все кнопки экспорта оформлены одинаково через .history button */ }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+<div class="theme-btn" id="themeBtn" onclick="window.globalToggleTheme()">🌓</div>
+<button class="historyBtnLeft" onclick="openHistory()">🧾</button>
+<div class="overlay" id="overlay" onclick="closeHistory()"></div>
+
+<div class="history" id="history">
+  <h3>📜 История вычислений</h3>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+    <button onclick="clearHistory()">🧹 Очистить</button>
+    <button onclick="importHistory()">📥 Импорт</button>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+    <button class="export-btn" onclick="exportHistory('json')">📤 JSON</button>
+    <button class="export-btn" onclick="exportHistory('txt')">📤 TXT</button>
+    <button class="export-btn" onclick="exportHistory('rton')">📤 RTON</button>
+    <button class="export-btn" onclick="exportHistory('mdtw')">📤 MDTW</button>
+    <button class="export-btn" onclick="exportHistory('pdf')">📤 PDF</button>
+  </div>
+  <input type="file" id="fileInput" style="display:none">
+  <div id="list"></div>
+</div>
+
+<div class="calc">
+  <div class="title">✨ MD2 Калькулятор ✨</div>
+
+  <div class="display-top">
+    <span class="mem-indicator" id="memInd">M</span>
+    <span class="angle-indicator" id="angleInd">DEG</span>
+  </div>
+
+  <input id="d" class="display" spellcheck="false" autocomplete="off"
+         autocorrect="off" autocapitalize="off" inputmode="text"
+         placeholder="Введите выражение…">
+  <div class="preview" id="preview"></div>
+
+  <div class="toggle-row">
+    <button class="toggle-btn" onclick="togglePanel('memoryPanel', this)">📋 Память ▼</button>
+    <button class="toggle-btn" onclick="togglePanel('sciPanel', this)">🧮 Научные ▼</button>
+  </div>
+  <div class="toggle-row">
+    <button class="toggle-btn" onclick="togglePanel('powerPanel', this)">🔢 Степени ▼</button>
+    <button class="toggle-btn" onclick="togglePanel('advPanel', this)">∑ Высшая ▼</button>
+  </div>
+  <div class="toggle-row">
+    <button class="toggle-btn" onclick="togglePanel('eqPanel', this)">📐 Уравнения (X, Y, Z) ▼</button>
+  </div>
+
+  <div id="memoryPanel" class="collapsible-panel" style="display: none;">
+    <div class="buttons memory-grid">
+      <button class="btn-mem" onclick="memClear()">MC</button>
+      <button class="btn-mem" onclick="memRecall()">MR</button>
+      <button class="btn-mem" onclick="memAdd()">M+</button>
+      <button class="btn-mem" onclick="memSub()">M−</button>
+      <button class="btn-mem" onclick="memStore()">MS</button>
+    </div>
+  </div>
+
+  <div id="sciPanel" class="collapsible-panel" style="display: none;">
+    <div class="buttons sci-grid">
+      <button class="btn-deg" id="degBtn" onclick="toggleAngleMode()">DEG</button>
+      <button class="btn-sci" onclick="insertFunction('sin')">sin</button>
+      <button class="btn-sci" onclick="insertFunction('cos')">cos</button>
+      <button class="btn-sci" onclick="insertFunction('tan')">tan</button>
+      <button class="btn-sci" onclick="insertFunction('ln')">ln</button>
+      <button class="btn-sci" onclick="insertFunction('log')">log</button>
+      <button class="btn-sci" onclick="add('²')">x²</button>
+      <button class="btn-sci" onclick="add('³')">x³</button>
+      <button class="btn-sci" onclick="reciprocal()">1/x</button>
+      <button class="btn-sci" onclick="absValue()">|x|</button>
+      <button class="btn-sci" onclick="insertFunction('10^')">10ˣ</button>
+      <button class="btn-sci" onclick="insertFunction('e^')">eˣ</button>
+      <button class="btn-sci" onclick="cbrt()">∛</button>
+      <button class="btn-sci" onclick="insertMod()">mod</button>
+      <button class="btn-sci" onclick="addPiSymbol()">π</button>
+      <button class="btn-sci" onclick="add('e')">e</button>
+      <button class="btn-sci" onclick="insertAns()">ANS</button>
+      <button class="btn-sci" onclick="insertExp()">EXP</button>
+      <button class="btn-sci" onclick="sqrt()">√</button>
+      <button class="btn-sci" onclick="factorial()">!</button>
+      <button class="btn-sci" onclick="add('^')">^</button>
+      <button class="btn-sci" onclick="insertFunction('asin')">asin</button>
+      <button class="btn-sci" onclick="insertFunction('acos')">acos</button>
+      <button class="btn-sci" onclick="insertFunction('atan')">atan</button>
+      <button class="btn-sci" onclick="insertFunction('log2')">log₂</button>
+      <button class="btn-sci" onclick="addAbs()">|</button>
+    </div>
+  </div>
+
+  <div id="powerPanel" class="collapsible-panel" style="display: none;">
+    <div class="buttons power-grid">
+      <button class="btn-sci" onclick="add('⁰')">⁰</button>
+      <button class="btn-sci" onclick="add('¹')">¹</button>
+      <button class="btn-sci" onclick="add('²')">²</button>
+      <button class="btn-sci" onclick="add('³')">³</button>
+      <button class="btn-sci" onclick="add('⁴')">⁴</button>
+      <button class="btn-sci" onclick="add('⁵')">⁵</button>
+      <button class="btn-sci" onclick="add('⁶')">⁶</button>
+      <button class="btn-sci" onclick="add('⁷')">⁷</button>
+      <button class="btn-sci" onclick="add('⁸')">⁸</button>
+      <button class="btn-sci" onclick="add('⁹')">⁹</button>
+    </div>
+  </div>
+
+  <div id="advPanel" class="collapsible-panel" style="display: none;">
+    <div class="buttons adv-grid">
+      <button class="btn-adv" onclick="insertRaw('∫')">∫</button>
+      <button class="btn-adv" onclick="insertRaw('∬')">∬</button>
+      <button class="btn-adv" onclick="insertRaw('∭')">∭</button>
+      <button class="btn-adv" onclick="insertRaw('∂')">∂</button>
+      <button class="btn-adv" onclick="insertRaw('∇')">∇</button>
+      <button class="btn-adv" onclick="insertRaw('∇²')">∇²</button>
+      <button class="btn-adv" onclick="insertRaw('δ')">δ</button>
+      <button class="btn-adv" onclick="insertRaw('∈')">∈</button>
+      <button class="btn-adv" onclick="insertRaw('⊆')">⊆</button>
+      <button class="btn-adv" onclick="insertRaw('⊂')">⊂</button>
+      <button class="btn-adv" onclick="insertRaw('∪')">∪</button>
+      <button class="btn-adv" onclick="insertRaw('∩')">∩</button>
+      <button class="btn-adv" onclick="insertRaw('∖')">∖</button>
+      <button class="btn-adv" onclick="insertRaw('¬')">¬</button>
+      <button class="btn-adv" onclick="insertRaw('→')">→</button>
+      <button class="btn-adv" onclick="insertRaw('↔')">↔</button>
+      <button class="btn-adv" onclick="insertRaw('∀')">∀</button>
+      <button class="btn-adv" onclick="insertRaw('∃')">∃</button>
+      <button class="btn-adv" onclick="insertRaw('∧')">∧</button>
+      <button class="btn-adv" onclick="insertRaw('∨')">∨</button>
+      <button class="btn-adv" onclick="addDot()">·</button>
+      <button class="btn-adv" onclick="addNorm()">‖x‖</button>
+      <button class="btn-adv" onclick="insertFunction('C')">C(n,k)</button>
+      <button class="btn-adv" onclick="insertFunction('δ')">δᵢⱼ</button>
+      <button class="btn-adv" onclick="insertFunction('ε')">εᵢⱼₖ</button>
+      <button class="btn-adv" onclick="insertFunction('tr')">tr</button>
+      <button class="btn-adv" onclick="insertFunction('det')">det</button>
+      <button class="btn-adv" onclick="insertFunction('rank')">rank</button>
+      <button class="btn-adv" onclick="insertFunction('conj')">conj</button>
+      <button class="btn-adv" onclick="insertRaw('ᵀ')">ᵀ</button>
+      <button class="btn-adv" onclick="insertRaw('[')">[</button>
+      <button class="btn-adv" onclick="insertRaw(']')">]</button>
+      <button class="btn-adv" onclick="insertRaw(';')">;</button>
+      <button class="btn-adv" onclick="insertRaw(',')">,</button>
+      <button class="btn-adv" onclick="insertRaw('‾')">‾</button>
+    </div>
+  </div>
+
+  <div id="eqPanel" class="collapsible-panel" style="display: none;">
+    <div class="buttons eq-grid">
+      <button class="btn-adv" onclick="insertRaw('X')" title="Переменная X">X</button>
+      <button class="btn-adv" onclick="insertRaw('Y')" title="Переменная Y">Y</button>
+      <button class="btn-adv" onclick="insertRaw('Z')" title="Переменная Z">Z</button>
+      <button class="btn-adv" onclick="insertRaw('=')" title="Знак равенства">=</button>
+      <button class="btn-adv" onclick="insertRaw(';')" title="Разделитель уравнений">;</button>
+      <button class="btn-eq" onclick="solveEquations()" style="grid-column: span 5; height: 40px;">
+        🧮 Решить уравнение / систему
+      </button>
+    </div>
+  </div>
+
+  <div class="buttons main-grid">
+    <button onclick="clearAll()" class="clear">AC</button>
+    <button onclick="clearEntry()" class="clear" title="Очистить число перед курсором">CE</button>
+    <button onclick="backspace()">⌫</button>
+    <button onclick="toggleSign()" title="Сменить знак">±</button>
+
+    <button onclick="add('7')">7</button>
+    <button onclick="add('8')">8</button>
+    <button onclick="add('9')">9</button>
+    <button onclick="add('÷')">÷</button>
+
+    <button onclick="add('4')">4</button>
+    <button onclick="add('5')">5</button>
+    <button onclick="add('6')">6</button>
+    <button onclick="add('×')">×</button>
+
+    <button onclick="add('1')">1</button>
+    <button onclick="add('2')">2</button>
+    <button onclick="add('3')">3</button>
+    <button onclick="add('-')">−</button>
+
+    <button onclick="add('0')">0</button>
+    <button onclick="add('.')">.</button>
+    <button onclick="addBracket()">()</button>
+    <button onclick="add('+')">+</button>
+
+    <button onclick="add('%')">%</button>
+    <button onclick="calculate()" class="equal" style="grid-column: span 3;">=</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ================ СОСТОЯНИЕ ================
+const d = document.getElementById("d");
+let historyData = JSON.parse(localStorage.getItem("history") || "[]");
+let bracketState = 0;
+let lastAnswer = 0;
+let memory = 0;
+let memoryActive = false;
+let angleMode = localStorage.getItem("angleMode") || "DEG";
+
+let variableEnv = null;
+let previewLocked = false;
+
+// ---- НОВОЕ: отслеживание позиции курсора ----
+let savedSelStart = 0;
+let savedSelEnd = 0;
+
+const SUPERSCRIPTS = { "⁰":0,"¹":1,"²":2,"³":3,"⁴":4,"⁵":5,"⁶":6,"⁷":7,"⁸":8,"⁹":9 };
+const SUP_CHARS = Object.keys(SUPERSCRIPTS).join("");
+const NUM_END_RE = /[\d)πe!%⁰¹²³⁴⁵⁶⁷⁸⁹‖\]XYZ]$/;
+
+function setDisplayValue(v) {
+  d.value = v;
+  savedSelStart = savedSelEnd = v.length;
+  if (document.activeElement === d) {
+    try { d.selectionStart = d.selectionEnd = v.length; } catch (e) {}
+  }
+}
+
+function getSelectionRange() {
+  if (document.activeElement === d) {
+    let s = d.selectionStart ?? 0;
+    let e = d.selectionEnd ?? s;
+    if (s > e) { const t = s; s = e; e = t; }
+    return [s, e];
+  }
+  let s = savedSelStart, e = savedSelEnd;
+  if (s > e) { const t = s; s = e; e = t; }
+  if (s > d.value.length) s = e = d.value.length;
+  if (e > d.value.length) e = d.value.length;
+  return [s, e];
+}
+
+document.addEventListener("selectionchange", () => {
+  if (document.activeElement === d) {
+    savedSelStart = d.selectionStart ?? 0;
+    savedSelEnd = d.selectionEnd ?? savedSelStart;
+  }
+});
+
+d.addEventListener("input", () => {
+  previewLocked = false;
+  savedSelStart = d.selectionStart ?? 0;
+  savedSelEnd = d.selectionEnd ?? savedSelStart;
+  updatePreview();
+});
+
+d.addEventListener("focus", () => {
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+});
+
+// ================ ПЕРЕКЛЮЧЕНИЕ ПАНЕЛЕЙ ================
+function togglePanel(panelId, btn) {
+  const panel = document.getElementById(panelId);
+  if (!panel) return;
+  const isHidden = panel.style.display === 'none' || panel.style.display === '';
+  if (isHidden) {
+    panel.style.display = 'block';
+    btn.textContent = btn.textContent.replace('▼', '▲');
+  } else {
+    panel.style.display = 'none';
+    btn.textContent = btn.textContent.replace('▲', '▼');
+  }
+}
+
+// ================ МАТЕМАТИЧЕСКИЕ ХЕЛПЕРЫ ================
+function normDeg(x) { return ((x % 360) + 360) % 360; }
+function degSin(x) {
+  const r = normDeg(x);
+  if (r === 0 || r === 180) return 0;
+  if (r === 90) return 1;
+  if (r === 270) return -1;
+  return Math.sin(x * Math.PI / 180);
+}
+function degCos(x) {
+  const r = normDeg(x);
+  if (r === 0) return 1;
+  if (r === 90 || r === 270) return 0;
+  if (r === 180) return -1;
+  return Math.cos(x * Math.PI / 180);
+}
+function degTan(x) {
+  const r = normDeg(x);
+  if (r === 0 || r === 180) return 0;
+  if (r === 90 || r === 270) throw new Error("tan не определён");
+  return Math.tan(x * Math.PI / 180);
+}
+function gammaFn(z) {
+  const g = 7;
+  const C = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+             771.32342877765313, -176.61502916214059, 12.507343278686905,
+             -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gammaFn(1 - z));
+  z -= 1;
+  let x = C[0];
+  for (let i = 1; i < g + 2; i++) x += C[i] / (z + i);
+  const t = z + g + 0.5;
+  return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+function factorialFn(n) {
+  if (typeof n !== "number" || Number.isNaN(n)) throw new Error("Не число");
+  if (Number.isInteger(n)) {
+    if (n < 0) throw new Error("Факториал отрицательного числа");
+    if (n > 170) return Infinity;
+    let r = 1;
+    for (let i = 2; i <= n; i++) r *= i;
+    return r;
+  }
+  return gammaFn(n + 1);
+}
+function ensureNum(x, msg) { if (typeof x !== "number") throw new Error(msg || "Ожидалось число"); return x; }
+function ensureMatrix(x, msg) { if (!x || !x.__matrix) throw new Error(msg || "Ожидалась матрица"); return x; }
+function matrixDet(rows) {
+  const n = rows.length;
+  if (n !== rows[0].length) throw new Error("det: нужна квадратная матрица");
+  if (n === 1) return rows[0][0];
+  if (n === 2) return rows[0][0]*rows[1][1] - rows[0][1]*rows[1][0];
+  if (n === 3) {
+    return rows[0][0]*(rows[1][1]*rows[2][2] - rows[1][2]*rows[2][1])
+         - rows[0][1]*(rows[1][0]*rows[2][2] - rows[1][2]*rows[2][0])
+         + rows[0][2]*(rows[1][0]*rows[2][1] - rows[1][1]*rows[2][0]);
+  }
+  return detGauss(rows);
+}
+function detGauss(rows) {
+  const n = rows.length;
+  const M = rows.map(r => [...r]);
+  let det = 1;
+  for (let i = 0; i < n; i++) {
+    let pivot = i;
+    for (let j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > Math.abs(M[pivot][i])) pivot = j;
+    if (M[pivot][i] === 0) return 0;
+    if (pivot !== i) { [M[i], M[pivot]] = [M[pivot], M[i]]; det = -det; }
+    det *= M[i][i];
+    for (let j = i + 1; j < n; j++) {
+      const f = M[j][i] / M[i][i];
+      for (let k = i; k < n; k++) M[j][k] -= f * M[i][k];
+    }
+  }
+  return det;
+}
+function matrixRank(rows) {
+  const n = rows.length, m = rows[0].length;
+  const M = rows.map(r => [...r]);
+  let rank = 0;
+  const eps = 1e-10;
+  for (let col = 0; col < m && rank < n; col++) {
+    let pivot = -1;
+    for (let r = rank; r < n; r++) if (Math.abs(M[r][col]) > eps) { pivot = r; break; }
+    if (pivot === -1) continue;
+    [M[rank], M[pivot]] = [M[pivot], M[rank]];
+    const pv = M[rank][col];
+    for (let r = 0; r < n; r++) {
+      if (r !== rank && Math.abs(M[r][col]) > eps) {
+        const f = M[r][col] / pv;
+        for (let c = col; c < m; c++) M[r][c] -= f * M[rank][c];
+      }
+    }
+    rank++;
+  }
+  return rank;
+}
+function leviCivita(a, b, c) {
+  const idx = [a, b, c];
+  if (new Set(idx).size < 3) return 0;
+  let inv = 0;
+  for (let i = 0; i < 3; i++)
+    for (let j = i + 1; j < 3; j++)
+      if (idx[i] > idx[j]) inv++;
+  return inv % 2 === 0 ? 1 : -1;
+}
+
+// ================ ФУНКЦИИ ================
+const FUNCTIONS = {
+  sin:  x => angleMode === "DEG" ? degSin(x) : Math.sin(x),
+  cos:  x => angleMode === "DEG" ? degCos(x) : Math.cos(x),
+  tan:  x => angleMode === "DEG" ? degTan(x) : Math.tan(x),
+  asin: x => { if (x < -1 || x > 1) throw new Error("asin: вне области определения"); const r = Math.asin(x); return angleMode === "DEG" ? r * 180 / Math.PI : r; },
+  acos: x => { if (x < -1 || x > 1) throw new Error("acos: вне области определения"); const r = Math.acos(x); return angleMode === "DEG" ? r * 180 / Math.PI : r; },
+  atan: x => { const r = Math.atan(x); return angleMode === "DEG" ? r * 180 / Math.PI : r; },
+  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+  ln:   x => { if (x <= 0) throw new Error("ln: вне области определения"); return Math.log(x); },
+  log:  x => { if (x <= 0) throw new Error("log: вне области определения"); return Math.log10(x); },
+  log2: x => { if (x <= 0) throw new Error("log2: вне области определения"); return Math.log2(x); },
+  sqrt: x => { if (x < 0) throw new Error("Корень из отрицательного числа"); return Math.sqrt(x); },
+  cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp,
+  round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
+};
+const FUNC_NAMES = Object.keys(FUNCTIONS).sort((a, b) => b.length - a.length);
+
+// ================ ТОКЕНИЗАТОР ================
+function tokenize(str) {
+  const tokens = [];
+  let i = 0;
+  while (i < str.length) {
+    const ch = str[i];
+    if (ch === " " || ch === "\t" || ch === "\n") { i++; continue; }
+    if (ch === "[") { tokens.push({ type: "matrixOpen", value: "[" }); i++; continue; }
+    if (ch === "]") { tokens.push({ type: "matrixClose", value: "]" }); i++; continue; }
+    if (ch === ";") { tokens.push({ type: "matrixRow", value: ";" }); i++; continue; }
+    if (ch === ",") { tokens.push({ type: "comma", value: "," }); i++; continue; }
+    if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(str[i + 1] || ""))) {
+      let num = "", dots = 0;
+      while (i < str.length && (/[0-9]/.test(str[i]) || str[i] === ".")) {
+        if (str[i] === ".") { dots++; if (dots > 1) throw new Error("Некорректное число"); }
+        num += str[i++];
+      }
+      tokens.push({ type: "number", value: parseFloat(num) });
+      continue;
+    }
+    if (ch === "π") { tokens.push({ type: "constant", value: "π" }); i++; continue; }
+    if (ch === "√") { tokens.push({ type: "func", value: "sqrt" }); i++; continue; }
+    if (ch === "∛") { tokens.push({ type: "func", value: "cbrt" }); i++; continue; }
+    if (ch === "×" || ch === "·") { tokens.push({ type: "op", value: "×" }); i++; continue; }
+    if (ch === "÷") { tokens.push({ type: "op", value: "÷" }); i++; continue; }
+    if (ch === "−" || ch === "–") { tokens.push({ type: "op", value: "-" }); i++; continue; }
+    if (SUP_CHARS.includes(ch)) { tokens.push({ type: "op", value: ch }); i++; continue; }
+    if (ch === "|") { tokens.push({ type: "abs", value: "|" }); i++; continue; }
+    if (ch === "‖") { tokens.push({ type: "norm", value: "‖" }); i++; continue; }
+    if ("+-*/^!%".includes(ch)) { tokens.push({ type: "op", value: ch }); i++; continue; }
+    if (ch === "(" || ch === ")") { tokens.push({ type: "paren", value: ch }); i++; continue; }
+    if (ch === "∧") { tokens.push({ type: "op", value: "∧" }); i++; continue; }
+    if (ch === "∨") { tokens.push({ type: "op", value: "∨" }); i++; continue; }
+    if (ch === "¬") { tokens.push({ type: "op", value: "¬" }); i++; continue; }
+    if (ch === "→") { tokens.push({ type: "op", value: "→" }); i++; continue; }
+    if (ch === "↔") { tokens.push({ type: "op", value: "↔" }); i++; continue; }
+    if (ch === "ᵀ") { tokens.push({ type: "op", value: "ᵀ" }); i++; continue; }
+
+    // FIX: ∇² проверяем ДО одиночного ∇
+    if (ch === "∇") {
+      if (str[i + 1] === "²") {
+        tokens.push({ type: "symbol", value: "∇²" });
+        i += 2;
+      } else {
+        tokens.push({ type: "symbol", value: "∇" });
+        i++;
+      }
+      continue;
+    }
+
+    if (ch === "δ") {
+      if (str[i + 1] === "(") tokens.push({ type: "func", value: "delta" });
+      else tokens.push({ type: "symbol", value: "δ" });
+      i++; continue;
+    }
+    if (ch === "ε") {
+      if (str[i + 1] === "(") tokens.push({ type: "func", value: "levi" });
+      else tokens.push({ type: "symbol", value: "ε" });
+      i++; continue;
+    }
+    if ("∫∬∭∂∈⊆⊂∪∩∖∀∃‾".includes(ch)) { tokens.push({ type: "symbol", value: ch }); i++; continue; }
+
+    // Переменные X, Y, Z
+    if (/[XYZxyz]/.test(ch)) {
+      tokens.push({ type: "var", value: ch.toUpperCase() });
+      i++;
+      continue;
+    }
+
+    if (/[a-zA-Z]/.test(ch)) {
+      let word = "";
+      while (i < str.length && /[a-zA-Z0-9_]/.test(str[i])) word += str[i++];
+      const lower = word.toLowerCase();
+      if (lower === "e") { tokens.push({ type: "constant", value: "e" }); continue; }
+      if (lower === "pi") { tokens.push({ type: "constant", value: "π" }); continue; }
+      if (lower === "ans") { tokens.push({ type: "number", value: lastAnswer }); continue; }
+      if (lower === "mod") { tokens.push({ type: "op", value: "mod" }); continue; }
+      if (lower === "delta") { tokens.push({ type: "func", value: "delta" }); continue; }
+      if (lower === "levi") { tokens.push({ type: "func", value: "levi" }); continue; }
+      if (lower === "c" || lower === "binomial" || lower === "choose") { tokens.push({ type: "func", value: "binomial" }); continue; }
+      if (lower === "tr" || lower === "trace") { tokens.push({ type: "func", value: "trace" }); continue; }
+      if (lower === "det" || lower === "determinant") { tokens.push({ type: "func", value: "det" }); continue; }
+      if (lower === "rank") { tokens.push({ type: "func", value: "rank" }); continue; }
+      if (lower === "conj" || lower === "conjugate") { tokens.push({ type: "func", value: "conj" }); continue; }
+      if (FUNC_NAMES.includes(lower)) { tokens.push({ type: "func", value: lower }); continue; }
+      throw new Error("Неизвестная функция: " + word);
+    }
+    throw new Error("Некорректный символ: " + ch);
+  }
+  return tokens;
+}
+
+// ================ ПАРСЕР ================
+function evaluateExpression(input) {
+  const tokens = tokenize(input);
+  let pos = 0;
+  function peek() { return tokens[pos]; }
+  function next() { return tokens[pos++]; }
+  function toBool(x) { return typeof x === "number" ? x !== 0 : false; }
+
+  function parseExpression() { return parseIff(); }
+  function parseIff() {
+    let left = parseImpl();
+    while (peek() && peek().type === "op" && peek().value === "↔") { next(); left = (toBool(left) === toBool(parseImpl())) ? 1 : 0; }
+    return left;
+  }
+  function parseImpl() {
+    let left = parseOr();
+    while (peek() && peek().type === "op" && peek().value === "→") { next(); left = (!toBool(left) || toBool(parseOr())) ? 1 : 0; }
+    return left;
+  }
+  function parseOr() {
+    let left = parseAnd();
+    while (peek() && peek().type === "op" && peek().value === "∨") { next(); left = (toBool(left) || toBool(parseAnd())) ? 1 : 0; }
+    return left;
+  }
+  function parseAnd() {
+    let left = parseNot();
+    while (peek() && peek().type === "op" && peek().value === "∧") { next(); left = (toBool(left) && toBool(parseNot())) ? 1 : 0; }
+    return left;
+  }
+  function parseNot() {
+    if (peek() && peek().type === "op" && peek().value === "¬") { next(); return toBool(parseNot()) ? 0 : 1; }
+    return parseArith();
+  }
+  function parseArith() {
+    let left = parseTerm();
+    while (true) {
+      const t = peek();
+      if (t && t.type === "op" && (t.value === "+" || t.value === "-")) {
+        next();
+        const right = parseTerm();
+        left = t.value === "+" ? ensureNum(left) + ensureNum(right) : ensureNum(left) - ensureNum(right);
+      } else break;
+    }
+    return left;
+  }
+  function parseTerm() {
+    let left = parseUnary();
+    while (true) {
+      const t = peek();
+      if (!t) break;
+      if (t.type === "op" && ["×", "*", "÷", "/", "mod"].includes(t.value)) {
+        next();
+        const right = parseUnary();
+        const a = ensureNum(left), b = ensureNum(right);
+        if (t.value === "×" || t.value === "*") left = a * b;
+        else if (t.value === "÷" || t.value === "/") { if (b === 0) throw new Error("Деление на ноль"); left = a / b; }
+        else { if (b === 0) throw new Error("Деление на ноль"); left = a % b; }
+      } else if (
+        t.type === "number" || t.type === "constant" || t.type === "func" ||
+        (t.type === "paren" && t.value === "(") ||
+        t.type === "abs" || t.type === "norm" || t.type === "matrixOpen" ||
+        t.type === "var"
+      ) {
+        const right = parseUnary();
+        left = ensureNum(left) * ensureNum(right);
+      } else break;
+    }
+    return left;
+  }
+  function parseUnary() {
+    const t = peek();
+    if (t && t.type === "op" && (t.value === "-" || t.value === "+")) { next(); const v = parseUnary(); return t.value === "-" ? -ensureNum(v) : ensureNum(v); }
+    return parsePower();
+  }
+  function parsePower() {
+    const base = parsePostfix();
+    const t = peek();
+    if (t && t.type === "op" && t.value === "^") { next(); return Math.pow(ensureNum(base), ensureNum(parseUnary())); }
+    return base;
+  }
+  function parsePostfix() {
+    let v = parsePrimary();
+    while (true) {
+      const t = peek();
+      if (!t || t.type !== "op") break;
+      if (t.value === "!") { next(); v = factorialFn(ensureNum(v)); }
+      else if (t.value === "%") { next(); v = ensureNum(v) / 100; }
+      else if (t.value === "ᵀ") {
+        next();
+        const M = ensureMatrix(v, "ᵀ: нужна матрица");
+        const tr = [];
+        for (let j = 0; j < M.rows[0].length; j++) tr.push(M.rows.map(r => r[j]));
+        v = { __matrix: true, rows: tr };
+      } else if (SUPERSCRIPTS[t.value] !== undefined) {
+        next(); v = Math.pow(ensureNum(v), SUPERSCRIPTS[t.value]);
+      } else break;
+    }
+    return v;
+  }
+  function parseArgs() {
+    if (peek() && peek().type === "paren" && peek().value === "(") {
+      next();
+      const args = [];
+      if (peek() && peek().type === "paren" && peek().value === ")") { next(); return args; }
+      args.push(parseExpression());
+      while (peek() && peek().type === "comma") { next(); args.push(parseExpression()); }
+      if (!peek() || peek().type !== "paren" || peek().value !== ")") throw new Error("Ожидалась )");
+      next();
+      return args;
+    }
+    return [parsePower()];
+  }
+  function parsePrimary() {
+    const t = next();
+    if (!t) throw new Error("Неожиданный конец выражения");
+    if (t.type === "number") return t.value;
+    if (t.type === "constant") return t.value === "π" ? Math.PI : Math.E;
+
+    if (t.type === "var") {
+      if (variableEnv === null || variableEnv[t.value] === undefined)
+        throw new Error("Переменная " + t.value + " не определена");
+      return variableEnv[t.value];
+    }
+
+    if (t.type === "matrixOpen") {
+      const rows = []; let cur = [];
+      while (true) {
+        cur.push(ensureNum(parseExpression(), "Элемент матрицы должен быть числом"));
+        const sep = peek();
+        if (!sep) throw new Error("Не закрыта матрица");
+        if (sep.type === "comma") { next(); continue; }
+        if (sep.type === "matrixRow") { next(); rows.push(cur); cur = []; continue; }
+        if (sep.type === "matrixClose") { next(); rows.push(cur); break; }
+        throw new Error("Неожиданный символ в матрице");
+      }
+      const cols = rows[0].length;
+      if (!rows.every(r => r.length === cols)) throw new Error("Матрица должна быть прямоугольной");
+      return { __matrix: true, rows };
+    }
+    if (t.type === "func") {
+      const name = t.value;
+      const args = parseArgs();
+      switch (name) {
+        case "binomial": {
+          if (args.length !== 2) throw new Error("C(n,k): нужно 2 аргумента");
+          const n = ensureNum(args[0]), k = ensureNum(args[1]);
+          if (!Number.isInteger(n) || !Number.isInteger(k) || n < 0 || k < 0) throw new Error("C(n,k): неотрицательные целые");
+          if (k > n) return 0;
+          return factorialFn(n) / (factorialFn(k) * factorialFn(n - k));
+        }
+        case "delta": {
+          if (args.length !== 2) throw new Error("δ(i,j): нужно 2 аргумента");
+          return ensureNum(args[0]) === ensureNum(args[1]) ? 1 : 0;
+        }
+        case "levi": {
+          if (args.length !== 3) throw new Error("ε(i,j,k): нужно 3 аргумента");
+          return leviCivita(ensureNum(args[0]), ensureNum(args[1]), ensureNum(args[2]));
+        }
+        case "trace": {
+          if (args.length !== 1) throw new Error("tr(M): нужен 1 аргумент");
+          const M = ensureMatrix(args[0], "tr: нужна матрица");
+          if (M.rows.length !== M.rows[0].length) throw new Error("tr: нужна квадратная матрица");
+          let s = 0;
+          for (let i = 0; i < M.rows.length; i++) s += M.rows[i][i];
+          return s;
+        }
+        case "det": {
+          if (args.length !== 1) throw new Error("det(M): нужен 1 аргумент");
+          return matrixDet(ensureMatrix(args[0], "det: нужна матрица").rows);
+        }
+        case "rank": {
+          if (args.length !== 1) throw new Error("rank(M): нужен 1 аргумент");
+          return matrixRank(ensureMatrix(args[0], "rank: нужна матрица").rows);
+        }
+        case "conj": {
+          if (args.length !== 1) throw new Error("conj(x): нужен 1 аргумент");
+          return ensureNum(args[0], "conj: нужен скаляр");
+        }
+        default: {
+          if (args.length !== 1) throw new Error(name + ": нужен 1 аргумент");
+          const fn = FUNCTIONS[name];
+          if (!fn) throw new Error("Неизвестная функция: " + name);
+          return fn(ensureNum(args[0], name + ": нужен скаляр"));
+        }
+      }
+    }
+    if (t.type === "paren" && t.value === "(") {
+      const v = parseExpression();
+      const close = peek();
+      if (!close || close.type !== "paren" || close.value !== ")") throw new Error("Ожидалась )");
+      next();
+      return v;
+    }
+    if (t.type === "abs") {
+      const v = parseExpression();
+      const close = peek();
+      if (!close || close.type !== "abs") throw new Error("Ожидалась |");
+      next();
+      return Math.abs(ensureNum(v));
+    }
+    if (t.type === "norm") {
+      const v = parseExpression();
+      const close = peek();
+      if (!close || close.type !== "norm") throw new Error("Ожидалась ‖");
+      next();
+      return Math.abs(ensureNum(v));
+    }
+    if (t.type === "symbol") throw new Error("Символ «" + t.value + "» не вычисляется");
+    throw new Error("Неожиданный символ: " + t.value);
+  }
+  const result = parseExpression();
+  if (pos < tokens.length) throw new Error("Некорректное выражение");
+  return result;
+}
+
+// ================ ФОРМАТИРОВАНИЕ ================
+function formatResult(r) {
+  if (r && r.__matrix) {
+    return "[" + r.rows.map(row => row.map(x =>
+      Number.isFinite(x) ? (Number.isInteger(x) ? x : parseFloat(x.toPrecision(10))) : x
+    ).join(", ")).join("; ") + "]";
+  }
+  if (typeof r !== "number" || Number.isNaN(r)) throw new Error("Не число");
+  if (!isFinite(r)) throw new Error("Не число");
+  if (Number.isInteger(r) && Math.abs(r) < 1e15) return String(r);
+  if (Math.abs(r) >= 1e12 || (Math.abs(r) < 1e-9 && r !== 0)) return r.toExponential(8);
+  return String(parseFloat(r.toPrecision(12)));
+}
+
+// ================ ВВОД (с позицией курсора) ================
+function add(v) {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+
+  let [start, end] = getSelectionRange();
+  const value = d.value;
+  const hasSelection = end > start;
+  const prevChar = value[start - 1];
+  const isOp = c => ["+", "-", "×", "÷", "/", "^"].includes(c);
+
+  let textToInsert = v;
+  let prefixLen = 0;
+
+  if (!hasSelection) {
+    if (isOp(v)) {
+      if (prevChar === undefined) {
+        if (v !== "-") return;
+      } else if (isOp(prevChar)) {
+        if (["×", "÷", "/", "^"].includes(prevChar) && v === "-") {
+          // вставляем (для отрицательного)
+        } else {
+          prefixLen = 1;
+        }
+      } else if (prevChar === "(") {
+        if (v !== "-") return;
+      }
+    } else if (v === "%" || v === "!" || SUP_CHARS.includes(v)) {
+      if (!prevChar || !NUM_END_RE.test(prevChar)) return;
+    }
+  } else {
+    if (isOp(v) && v !== "-" && start === 0) return;
+  }
+
+  const insertStart = start - prefixLen;
+  const before = value.slice(0, insertStart);
+  const after = value.slice(end);
+  d.value = before + textToInsert + after;
+  const newPos = before.length + textToInsert.length;
+  savedSelStart = savedSelEnd = newPos;
+  if (document.activeElement === d) {
+    try { d.selectionStart = d.selectionEnd = newPos; } catch (e) {}
+  }
+  updatePreview();
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function addPiSymbol() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [s] = getSelectionRange();
+  const before = d.value.slice(0, s);
+  if (NUM_END_RE.test(before.slice(-1))) {
+    add("×");
+  }
+  add("π");
+}
+function insertRaw(str) {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [start, end] = getSelectionRange();
+  const before = d.value.slice(0, start);
+  const after = d.value.slice(end);
+  d.value = before + str + after;
+  const newPos = before.length + str.length;
+  savedSelStart = savedSelEnd = newPos;
+  if (document.activeElement === d) {
+    try { d.selectionStart = d.selectionEnd = newPos; } catch (e) {}
+  }
+  updatePreview();
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+function insertFunction(name) {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [s] = getSelectionRange();
+  if (NUM_END_RE.test(d.value.slice(0, s).slice(-1))) add("×");
+  insertRaw(name + "(");
+}
+function insertAns() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [s] = getSelectionRange();
+  if (NUM_END_RE.test(d.value.slice(0, s).slice(-1))) add("×");
+  insertRaw("Ans");
+}
+function insertExp() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [s] = getSelectionRange();
+  if (!NUM_END_RE.test(d.value.slice(0, s).slice(-1))) return;
+  insertRaw("×10^(");
+}
+function insertMod() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [s] = getSelectionRange();
+  if (!NUM_END_RE.test(d.value.slice(0, s).slice(-1))) return;
+  insertRaw(" mod ");
+}
+function addBracket() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const v = d.value;
+  const open = (v.match(/\(/g) || []).length;
+  const close = (v.match(/\)/g) || []).length;
+  const [s] = getSelectionRange();
+  if (open > close && NUM_END_RE.test(v.slice(0, s).slice(-1))) insertRaw(")");
+  else {
+    if (NUM_END_RE.test(v.slice(0, s).slice(-1))) add("×");
+    insertRaw("(");
+  }
+  bracketState = 1;
+}
+function addAbs() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const count = (d.value.match(/\|/g) || []).length;
+  if (count % 2 === 1) insertRaw("|");
+  else {
+    const [s] = getSelectionRange();
+    if (NUM_END_RE.test(d.value.slice(0, s).slice(-1))) add("×");
+    insertRaw("|");
+  }
+}
+function addNorm() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const count = (d.value.match(/‖/g) || []).length;
+  if (count % 2 === 1) insertRaw("‖");
+  else {
+    const [s] = getSelectionRange();
+    if (NUM_END_RE.test(d.value.slice(0, s).slice(-1))) add("×");
+    insertRaw("‖");
+  }
+}
+function addDot() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  if (d.value === "") return;
+  insertRaw("·");
+}
+
+function toggleSign() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { d.value = ""; return; }
+  const v = d.value;
+  const [s, e] = getSelectionRange();
+  if (s === 0 && e === 0 && v === "") { setDisplayValue("-"); updatePreview(); return; }
+  const m = v.match(/(\d*\.?\d+)$/);
+  if (m) {
+    const start = v.length - m[0].length;
+    const prev = v[start - 1];
+    if (prev === "-") {
+      const before = v[start - 2];
+      if (before === undefined || "+-×÷/*^(|".includes(before))
+        setDisplayValue(v.slice(0, start - 1) + v.slice(start));
+      else
+        setDisplayValue(v.slice(0, start) + "-" + v.slice(start));
+    } else if (prev === undefined || "+-×÷/*^(|".includes(prev))
+      setDisplayValue(v.slice(0, start) + "-" + v.slice(start));
+    else
+      setDisplayValue(v.slice(0, start) + "-" + v.slice(start));
+  } else {
+    setDisplayValue("-(" + v + ")");
+  }
+  updatePreview();
+}
+
+function clearEntry() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { clearAll(); return; }
+  const [s] = getSelectionRange();
+  const before = d.value.slice(0, s);
+  const after = d.value.slice(s);
+  const newBefore = before.replace(/[\d.]+$/, "");
+  d.value = newBefore + after;
+  savedSelStart = savedSelEnd = newBefore.length;
+  if (document.activeElement === d) {
+    try { d.selectionStart = d.selectionEnd = newBefore.length; } catch (e) {}
+  }
+  updatePreview();
+}
+
+function backspace() {
+  previewLocked = false;
+  if (d.value === "Ошибка") { clearAll(); return; }
+  const [s, e] = getSelectionRange();
+  if (e > s) {
+    d.value = d.value.slice(0, s) + d.value.slice(e);
+    savedSelStart = savedSelEnd = s;
+  } else if (s > 0) {
+    d.value = d.value.slice(0, s - 1) + d.value.slice(s);
+    savedSelStart = savedSelEnd = s - 1;
+  } else {
+    return;
+  }
+  if (document.activeElement === d) {
+    try { d.selectionStart = d.selectionEnd = savedSelStart; } catch (e) {}
+  }
+  updatePreview();
+}
+
+function clearAll() {
+  previewLocked = false;
+  setDisplayValue("");
+  bracketState = 0;
+  updatePreview();
+}
+
+// ================ ПРЕВЬЮ ================
+function updatePreview() {
+  if (previewLocked) return;
+  const pv = document.getElementById("preview");
+  if (!pv) return;
+  const expr = (d.value || "").trim();
+  if (!expr || expr === "Ошибка") { pv.textContent = ""; return; }
+  try {
+    const r = evaluateExpression(expr);
+    const f = formatResult(r);
+    pv.textContent = (f === expr) ? "" : "= " + f;
+  } catch (e) { pv.textContent = ""; }
+}
+
+// ================ ВЫЧИСЛЕНИЕ ================
+function showPreviewMessage(msg) {
+  const pv = document.getElementById("preview");
+  if (pv) pv.textContent = msg;
+  previewLocked = true;
+}
+
+function calculate() {
+  const expr = d.value;
+  if (!expr || !expr.trim()) return;
+  if (expr.includes("=")) { solveEquations(); return; }
+  if (expr === "Ошибка") return;
+  try {
+    const result = evaluateExpression(expr);
+    const finalResult = formatResult(result);
+    addHistory(expr + " = " + finalResult);
+    if (typeof result === "number") lastAnswer = result;
+    setDisplayValue(finalResult);
+    updatePreview();
+    if (navigator.vibrate) navigator.vibrate(15);
+  } catch (e) {
+    showPreviewMessage("⚠ " + e.message);
+    console.warn(e);
+  }
+}
+
+function applyImmediate(fn, label) {
+  const expr = (d.value || "").trim();
+  if (!expr || expr === "Ошибка") return;
+  try {
+    const val = evaluateExpression(expr);
+    const res = fn(val);
+    const fr = formatResult(res);
+    addHistory(label + "(" + expr + ") = " + fr);
+    if (typeof res === "number") lastAnswer = res;
+    setDisplayValue(fr);
+    updatePreview();
+    if (navigator.vibrate) navigator.vibrate(10);
+  } catch (e) {
+    showPreviewMessage("⚠ " + e.message);
+    console.warn(e);
+  }
+}
+function sqrt() { applyImmediate(v => { if (ensureNum(v) < 0) throw new Error("Корень из отрицательного числа"); return Math.sqrt(v); }, "√"); }
+function cbrt() { applyImmediate(v => Math.cbrt(ensureNum(v)), "∛"); }
+function reciprocal() { applyImmediate(v => { const n = ensureNum(v); if (n === 0) throw new Error("Деление на ноль"); return 1 / n; }, "1/"); }
+function absValue() { applyImmediate(v => Math.abs(ensureNum(v)), "abs"); }
+function factorial() {
+  const expr = (d.value || "").trim();
+  if (!expr || expr === "Ошибка") return;
+  try {
+    const n = evaluateExpression(expr);
+    const r = factorialFn(ensureNum(n));
+    const fr = formatResult(r);
+    addHistory(expr + "! = " + fr);
+    lastAnswer = r;
+    setDisplayValue(fr);
+    updatePreview();
+    if (navigator.vibrate) navigator.vibrate(10);
+  } catch (e) {
+    showPreviewMessage("⚠ " + e.message);
+    console.warn(e);
+  }
+}
+
+// ================ ПАМЯТЬ ================
+function getCurrentValue() {
+  const expr = (d.value || "").trim();
+  if (!expr || expr === "Ошибка") return typeof lastAnswer === "number" ? lastAnswer : NaN;
+  try { const v = evaluateExpression(expr); return typeof v === "number" ? v : NaN; } catch (e) { return NaN; }
+}
+function updateMemIndicator() { const el = document.getElementById("memInd"); if (el) el.classList.toggle("on", memoryActive); }
+function memStore() { const v = getCurrentValue(); if (Number.isNaN(v)) return; memory = v; memoryActive = true; updateMemIndicator(); if (navigator.vibrate) navigator.vibrate(10); }
+function memClear() { memory = 0; memoryActive = false; updateMemIndicator(); }
+function memRecall() {
+  previewLocked = false;
+  if (!memoryActive) return;
+  if (d.value === "Ошибка") { d.value = ""; savedSelStart = savedSelEnd = 0; }
+  const [s] = getSelectionRange();
+  if (NUM_END_RE.test(d.value.slice(0, s).slice(-1))) add("×");
+  insertRaw(String(memory));
+}
+function memAdd() { const v = getCurrentValue(); if (Number.isNaN(v)) return; memory += v; memoryActive = true; updateMemIndicator(); }
+function memSub() { const v = getCurrentValue(); if (Number.isNaN(v)) return; memory -= v; memoryActive = true; updateMemIndicator(); }
+
+// ================ УГЛЫ ================
+function toggleAngleMode() {
+  angleMode = angleMode === "DEG" ? "RAD" : "DEG";
+  localStorage.setItem("angleMode", angleMode);
+  const btn = document.getElementById("degBtn"); if (btn) btn.textContent = angleMode;
+  const ind = document.getElementById("angleInd"); if (ind) ind.textContent = angleMode;
+  updatePreview();
+}
+
+// ================ РЕШАТЕЛЬ УРАВНЕНИЙ ================
+function evalWithEnv(expr, env) {
+  const saved = variableEnv;
+  variableEnv = env;
+  try { return evaluateExpression(expr); }
+  finally { variableEnv = saved; }
+}
+
+function solveEquations() {
+  const input = (d.value || "").trim();
+  if (!input) return;
+  try {
+    if (!input.includes("=")) throw new Error("Нет знака '='. Пример: 2X+3Y=8; X-Y=1");
+    const eqStrs = input.split(/[;\n]/).map(s => s.trim()).filter(Boolean);
+    if (eqStrs.length === 0) throw new Error("Пустое уравнение");
+    if (eqStrs.length > 3) throw new Error("Максимум 3 уравнения");
+
+    const eqs = eqStrs.map(eq => {
+      const parts = eq.split("=");
+      if (parts.length !== 2) throw new Error("Каждое уравнение должно содержать ровно один знак '='");
+      const lhs = parts[0].trim(), rhs = parts[1].trim();
+      if (!lhs || !rhs) throw new Error("Обе части уравнения должны быть заполнены");
+      return { lhs, rhs, display: lhs + " = " + rhs };
+    });
+
+    const varsSet = new Set();
+    for (const eq of eqs) {
+      for (const part of [eq.lhs, eq.rhs]) {
+        const tokens = tokenize(part);
+        for (const t of tokens) if (t.type === "var") varsSet.add(t.value);
+      }
+    }
+    const vars = [...varsSet].sort();
+    if (vars.length === 0) throw new Error("Не найдено переменных X, Y, Z");
+    if (vars.length > 3) throw new Error("Максимум 3 переменные (X, Y, Z)");
+
+    if (vars.length === 1) solveSingleEquation(eqs, vars[0]);
+    else solveLinearSystem(eqs, vars);
+  } catch (e) {
+    showPreviewMessage("⚠ " + e.message);
+    console.warn(e);
+  }
+}
+
+function solveQuadratic(a, b, c) {
+  if (Math.abs(a) < 1e-12) {
+    if (Math.abs(b) < 1e-12) {
+      if (Math.abs(c) < 1e-12) return null;
+      return [];
+    }
+    return [-c / b];
+  }
+  const disc = b*b - 4*a*c;
+  if (disc < 0) return [];
+  const sq = Math.sqrt(disc);
+  if (Math.abs(sq) < 1e-12) return [-b / (2*a)];
+  return [(-b + sq) / (2*a), (-b - sq) / (2*a)];
+}
+
+function solveSingleEquation(eqs, v) {
+  if (eqs.length !== 1) throw new Error(`Для одной переменной нужно одно уравнение (сейчас ${eqs.length})`);
+  const eq = eqs[0];
+
+  function f(x) {
+    const env = {}; env[v] = x;
+    return evalWithEnv(eq.lhs, env) - evalWithEnv(eq.rhs, env);
+  }
+
+  let f0, f1, f2, f3, f4;
+  try { f0 = f(0); f1 = f(1); f2 = f(2); f3 = f(3); f4 = f(4); }
+  catch (e) { throw new Error("Не удалось вычислить уравнение: " + e.message); }
+
+  const d2_0 = f2 - 2*f1 + f0;
+  const d2_1 = f3 - 2*f2 + f1;
+  const d2_2 = f4 - 2*f3 + f2;
+  const tol = 1e-6 * (1 + Math.abs(f0) + Math.abs(f1) + Math.abs(f2));
+  if (Math.abs(d2_0 - d2_1) > tol || Math.abs(d2_1 - d2_2) > tol)
+    throw new Error("Поддерживаются только линейные и квадратные уравнения по " + v);
+
+  const a = d2_0 / 2;
+  const b = f1 - f0 - a;
+  const c = f0;
+  const roots = solveQuadratic(a, b, c);
+
+  let displayStr;
+  if (roots === null) {
+    displayStr = `${v} ∈ ℝ (бесконечно много решений)`;
+    setDisplayValue("ℝ");
+  } else if (roots.length === 0) {
+    displayStr = "Нет действительных корней";
+    setDisplayValue("∅");
+  } else if (roots.length === 1) {
+    displayStr = `${v} = ${formatResult(roots[0])}`;
+    setDisplayValue(formatResult(roots[0]));
+  } else {
+    displayStr = roots.map((r, i) => `${v}${i+1} = ${formatResult(r)}`).join(", ");
+    setDisplayValue("[" + roots.map(r => formatResult(r)).join(", ") + "]");
+  }
+
+  showPreviewMessage("📐 " + displayStr);
+  addHistory(eq.display + " → " + displayStr);
+}
+
+function solveLinearSystem(eqs, vars) {
+  const n = vars.length;
+  if (eqs.length !== n) throw new Error(`Нужно ${n} уравнений для ${n} переменных`);
+  const A = [], b = [];
+
+  for (const eq of eqs) {
+    function g(env) { return evalWithEnv(eq.lhs, env) - evalWithEnv(eq.rhs, env); }
+
+    const zeroEnv = {}; vars.forEach(v => zeroEnv[v] = 0);
+    const d0 = g(zeroEnv);
+
+    const coefs = {};
+    for (const v of vars) {
+      const env = {}; vars.forEach(x => env[x] = x === v ? 1 : 0);
+      coefs[v] = g(env) - d0;
+    }
+
+    for (const v of vars) {
+      const env = {}; vars.forEach(x => env[x] = x === v ? 2 : 0);
+      if (Math.abs(g(env) - (2 * coefs[v] + d0)) > 1e-6)
+        throw new Error("Уравнения должны быть линейными по X, Y, Z");
+    }
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const env = {}; vars.forEach(x => env[x] = 0);
+        env[vars[i]] = 1; env[vars[j]] = 1;
+        if (Math.abs(g(env) - (d0 + coefs[vars[i]] + coefs[vars[j]])) > 1e-6)
+          throw new Error("Уравнения должны быть линейными по X, Y, Z");
+      }
+    }
+
+    A.push(vars.map(v => coefs[v]));
+    b.push(-d0);
+  }
+
+  const sol = gaussSolve(A, b);
+  if (!sol) throw new Error("Система не имеет единственного решения");
+
+  const resultStr = vars.map((v, i) => `${v} = ${formatResult(sol[i])}`).join(", ");
+  setDisplayValue("[" + sol.map(x => formatResult(x)).join(", ") + "]");
+  showPreviewMessage("📐 " + resultStr);
+  addHistory(eqs.map(e => e.display).join("; ") + " → " + resultStr);
+}
+
+function gaussSolve(A, b) {
+  const n = A.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let i = 0; i < n; i++) {
+    let pivot = i;
+    for (let j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > Math.abs(M[pivot][i])) pivot = j;
+    if (Math.abs(M[pivot][i]) < 1e-12) return null;
+    [M[i], M[pivot]] = [M[pivot], M[i]];
+    for (let j = i + 1; j < n; j++) {
+      const f = M[j][i] / M[i][i];
+      for (let k = i; k <= n; k++) M[j][k] -= f * M[i][k];
+    }
+  }
+  const x = new Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = M[i][n];
+    for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = s / M[i][i];
+  }
+  return x;
+}
+
+// ================ ИСТОРИЯ ================
+function addHistory(text) {
+  let entry = { text, pinned: false, newEntry: true };
+  historyData.push(entry);
+  saveHistory(); renderHistory();
+  setTimeout(() => { entry.newEntry = false; renderHistory(); }, 3000);
+}
+function renderHistory() {
+  let list = document.getElementById("list"); if (!list) return;
+  list.innerHTML = "";
+  let sorted = [...historyData].reverse();
+  sorted.forEach((item) => {
+    let originalIndex = historyData.findIndex(i => i === item);
+    let div = document.createElement("div");
+    div.className = "history-item";
+    if (item.pinned) div.classList.add("pinned");
+    if (item.newEntry) div.classList.add("new-entry");
+    let span = document.createElement("span");
+    span.textContent = item.text;
+    span.onclick = () => {
+      let exprPart = item.text.split('=')[0].trim();
+      setDisplayValue(exprPart);
+      previewLocked = false;
+      updatePreview();
+      if (navigator.vibrate) navigator.vibrate(10);
+      closeHistory();
+    };
+    div.appendChild(span);
+    let btns = document.createElement("div");
+    let del = document.createElement("button"); del.textContent = "🗑️";
+    del.onclick = (e) => { e.stopPropagation(); historyData.splice(originalIndex, 1); saveHistory(); renderHistory(); };
+    btns.appendChild(del);
+    let pin = document.createElement("button"); pin.textContent = item.pinned ? "📍" : "📌";
+    pin.onclick = (e) => { e.stopPropagation(); item.pinned = !item.pinned; saveHistory(); renderHistory(); };
+    btns.appendChild(pin);
+    div.appendChild(btns);
+    list.appendChild(div);
+  });
+}
+function clearHistory() { if (confirm("Очистить всю историю?")) { historyData = []; saveHistory(); renderHistory(); } }
+function saveHistory() { localStorage.setItem("history", JSON.stringify(historyData)); }
+function openHistory() { document.getElementById("history").classList.add("open"); document.getElementById("overlay").classList.add("show"); renderHistory(); }
+function closeHistory() { document.getElementById("history").classList.remove("open"); document.getElementById("overlay").classList.remove("show"); }
+
+// ================ ЭКСПОРТ (все кнопки оформлены одинаково) ================
+function exportHistory(format) {
+  format = String(format || "").toLowerCase().trim().replace(/^\./, "");
+  if (!["json", "txt", "rton", "mdtw", "pdf"].includes(format)) {
+    alert("Неизвестный формат: " + format);
+    return;
+  }
+
+  if (format === "pdf") {
+    const { jsPDF } = window.jspdf;
+    let doc = new jsPDF();
+    doc.setFontSize(12);
+    historyData.forEach((item, idx) => {
+      if (idx > 45) return;
+      doc.text(`${idx+1}. ${item.text}`, 10, 10 + idx * 8);
+    });
+    doc.save("history_calc.pdf");
+    return;
+  }
+
+  let content;
+  if (format === "mdtw") {
+    // .mdtw — фирменный формат MD2: JSON-обёртка с метаданными
+    content = JSON.stringify({
+      format: "mdtw",
+      version: "1.0",
+      exported: new Date().toISOString(),
+      count: historyData.length,
+      history: historyData
+    }, null, 2);
+  } else if (format === "json" || format === "rton") {
+    content = JSON.stringify(historyData, null, 2);
+  } else {
+    content = historyData.map(i => i.text).join("\n");
+  }
+
+  let blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "history." + format;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ================ ИМПОРТ (единый, поддерживает все форматы) ================
+function importHistory() {
+  let input = document.getElementById("fileInput");
+  input.accept = ".json,.txt,.rton,.mdtw";
+  input.onchange = function(e) {
+    let file = e.target.files[0]; if (!file) return;
+    let reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        let raw = ev.target.result;
+        let fname = file.name.toLowerCase();
+
+        if (fname.endsWith(".mdtw")) {
+          // Разбираем обёртку MDTW
+          let parsed = JSON.parse(raw);
+          let arr = (parsed && Array.isArray(parsed.history))
+            ? parsed.history
+            : (Array.isArray(parsed) ? parsed : null);
+          if (!arr) throw new Error("Неверный формат .mdtw");
+          historyData = arr.map(item => ({ ...item, newEntry: false }));
+        } else if (fname.endsWith(".json") || fname.endsWith(".rton")) {
+          let imported = JSON.parse(raw);
+          if (Array.isArray(imported)) historyData = imported.map(item => ({ ...item, newEntry: false }));
+          else throw new Error();
+        } else {
+          historyData = raw.split(/\r?\n/).filter(l => l.trim()).map(txt => ({ text: txt, pinned: false, newEntry: false }));
+        }
+
+        saveHistory(); renderHistory(); alert("История импортирована!");
+      } catch (err) { alert("Ошибка импорта. Неверный формат."); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ================ ТЕМА ================
+function applyGlobalTheme(theme) {
+  const htmlElem = document.documentElement;
+  if (theme === 'dark') { htmlElem.classList.add('dark'); htmlElem.setAttribute('data-theme', 'dark'); }
+  else { htmlElem.classList.remove('dark'); htmlElem.setAttribute('data-theme', 'light'); }
+  localStorage.setItem('theme', theme);
+  const themeBtn = document.getElementById('themeBtn');
+  if (themeBtn) themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+window.globalToggleTheme = function() {
+  let current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyGlobalTheme(current === 'dark' ? 'light' : 'dark');
+};
+function initTheme() {
+  let savedTheme = localStorage.getItem('theme');
+  if (!savedTheme) savedTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? 'dark' : 'light';
+  applyGlobalTheme(savedTheme);
+}
+
+// ================ ФОН ================
+function createParticles() {
+  const container = document.getElementById("particles"); if (!container) return;
+  container.innerHTML = "";
+  for (let i = 0; i < 42; i++) createBubble(container);
+}
+function createBubble(container) {
+  const bubble = document.createElement("div");
+  bubble.classList.add("particle", "bubble");
+  const size = Math.random() * 30 + 12;
+  const leftPos = Math.random() * 100;
+  const duration = Math.random() * 40 + 20;
+  const delay = Math.random() * 15;
+  const opacity = Math.random() * 0.6 + 0.3;
+  const startX = Math.random() * 80 - 40;
+  const endX = startX + (Math.random() * 100 - 50);
+  bubble.style.width = `${size}px`; bubble.style.height = `${size}px`;
+  bubble.style.left = `${leftPos}%`;
+  bubble.style.animation = `floatUp ${duration}s linear ${delay}s infinite`;
+  bubble.style.opacity = opacity;
+  bubble.style.setProperty("--startX", `${startX}px`);
+  bubble.style.setProperty("--endX", `${endX}px`);
+  const colors = ['var(--blue)', 'var(--orange)', 'var(--pink)', 'var(--green)', 'var(--yellow)', 'rgba(255,255,255,0.7)'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  bubble.style.background = color;
+  bubble.style.boxShadow = `0 0 20px ${color}, inset 0 0 10px rgba(255,255,255,0.3)`;
+  container.appendChild(bubble);
+  bubble.addEventListener("animationiteration", () => { if (Math.random() < 0.07) popBubble(bubble); });
+}
+function popBubble(el) {
+  const rect = el.getBoundingClientRect();
+  el.style.animation = "none";
+  el.style.setProperty("--popX", rect.left + "px");
+  el.style.setProperty("--popY", rect.top + "px");
+  el.style.animation = `popBubble 0.7s ease-out forwards`;
+  setTimeout(() => {
+    if (el.parentNode) { el.remove(); createBubble(document.getElementById("particles")); }
+  }, 700);
+}
+function initBackground() {
+  createParticles();
+  setInterval(() => {
+    document.querySelectorAll(".particle.bubble").forEach(b => { if (Math.random() < 0.002) popBubble(b); });
+  }, 1200);
+}
+
+// ================ КЛАВИАТУРА ================
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const inInput = document.activeElement === d;
+
+  // Внутри поля ввода: браузер обрабатывает всё сам, кроме Enter/Escape
+  if (inInput) {
+    if (e.key === "Enter") { calculate(); e.preventDefault(); return; }
+    if (e.key === "Escape") { clearAll(); e.preventDefault(); return; }
+    return;
+  }
+
+  // Поле не в фокусе: горячие клавиши
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" && e.target.id !== "d") return;
+  const k = e.key;
+
+  if (/^[0-9]$/.test(k)) { add(k); e.preventDefault(); }
+  else if (k === "." || k === ",") { add("."); e.preventDefault(); }
+  else if (k === "+") { add("+"); e.preventDefault(); }
+  else if (k === "-") { add("-"); e.preventDefault(); }
+  else if (k === "*") { add("×"); e.preventDefault(); }
+  // FIX: X, Y, Z теперь переменные
+  else if (k === "x" || k === "X") { add("X"); e.preventDefault(); }
+  else if (k === "y" || k === "Y") { add("Y"); e.preventDefault(); }
+  else if (k === "z" || k === "Z") { add("Z"); e.preventDefault(); }
+  else if (k === "/") { add("÷"); e.preventDefault(); }
+  else if (k === "^") { add("^"); e.preventDefault(); }
+  else if (k === "%") { add("%"); e.preventDefault(); }
+  else if (k === "!") { add("!"); e.preventDefault(); }
+  else if (k === "(" || k === ")") { addBracket(); e.preventDefault(); }
+  else if (k === "|") { addAbs(); e.preventDefault(); }
+  else if (k === "[") { insertRaw("["); e.preventDefault(); }
+  else if (k === "]") { insertRaw("]"); e.preventDefault(); }
+  else if (k === ";") { insertRaw(";"); e.preventDefault(); }
+  else if (k === "=") { insertRaw("="); e.preventDefault(); }
+  else if (k === "Enter") { calculate(); e.preventDefault(); }
+  else if (k === "Backspace") { backspace(); e.preventDefault(); }
+  else if (k === "Escape" || k === "Delete") { clearAll(); e.preventDefault(); }
+});
+document.addEventListener("click", (e) => { if (e.target && e.target.tagName === "BUTTON") e.target.blur(); });
+
+// ================ ЗАПУСК ================
+document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
+  initBackground();
+  renderHistory();
+  updateMemIndicator();
+  updatePreview();
+  const degBtn = document.getElementById("degBtn"); if (degBtn) degBtn.textContent = angleMode;
+  const angleInd = document.getElementById("angleInd"); if (angleInd) angleInd.textContent = angleMode;
+  bracketState = (d.value.match(/\(/g) || []).length - (d.value.match(/\)/g) || []).length;
+  if (bracketState < 0) bracketState = 0;
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+    if (!localStorage.getItem("theme")) applyGlobalTheme(e.matches ? "dark" : "light");
+  });
+});
+</script>
+</body>
+</html>
